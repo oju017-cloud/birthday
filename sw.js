@@ -1,5 +1,5 @@
 // 화면 파일을 고치면 VERSION을 올린다. 그래야 휴대폰이 새 파일을 받는다.
-const VERSION = 'v27';
+const VERSION = 'v28';
 const CACHE = `birthday-clock-${VERSION}`;
 const FILES = [
   './', 'style.css', 'app.js', 'calc.js', 'items.js', 'extras.js', 'log.js', 'pages.js', 'records.js', 'update.js', 'manifest.webmanifest',
