@@ -42,7 +42,7 @@ export function addLog(coming) {
 
 /* ---------- 위젯과 주고받기 ---------- */
 // 위젯은 이 저장소를 읽지 못한다. PC나 인터넷을 거치지 않고, 두 앱이 글자를 직접 건넨다.
-// 위젯 → 웹앱: 위젯을 누르면 열리는 주소의 # 뒤(서버로 가지 않음). 웹앱 → 위젯: 휴대폰의 공유.
+// 위젯 → 웹앱: 위젯을 누르면 열리는 주소의 # 뒤(서버로 가지 않음). 웹앱 → 위젯: 복사해서 붙여 넣기(휴대폰에 따라 공유도 됨).
 const SEEN = 'birthday-clock:widget:v1'; // 어디까지 받았는지. 같은 것을 두 번 넣지 않게 한다.
 const loadSeen = () => { try { return readSeen(JSON.parse(localStorage.getItem(SEEN))); } catch { return readSeen(null); } };
 const storeSeen = (seen) => { try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch { /* 다음에 다시 받는다 */ } };
@@ -68,7 +68,7 @@ export function openSend() {
 const message = () => toWidget(loadLog(), usual(settings.items).usual, loadSeen(), today);
 $('send-share').addEventListener('click', async () => {
   try { await navigator.share({ text: message() }); $('send').close(); } catch (e) {
-    if (e.name !== 'AbortError') $('send-note').textContent = '공유를 열지 못했어요. 아래의 복사하기를 써 주세요';
+    if (e.name !== 'AbortError') $('send-note').textContent = '공유를 열지 못했어요. 복사하기를 써 주세요';
   }
 });
 $('send-copy').addEventListener('click', async () => {
