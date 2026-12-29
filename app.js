@@ -2,7 +2,7 @@ import {
   birthdayAt, compareDates, isValidAge, isValidBirth, localDate, remaining, splitSeconds, sumHours,
 } from './calc.js';
 import { drawExtras } from './extras.js';
-import { addLog, clearLog, drawLog, loadLog, openSend, takeFromWidget } from './log.js';
+import { aboutLog, addLog, clearLog, drawLog, loadLog, openSend, restoreLog, say, takeFromWidget } from './log.js';
 import { goBackToPage, onLeave, openPage } from './pages.js';
 import { readHad, readLog, todayKey } from './records.js';
 import { startUpdates, useNew } from './update.js';
@@ -162,6 +162,7 @@ function fillForm() {
   $('close').hidden = !s;
   $('clear').hidden = !s;
   $('backup').hidden = !s;
+  $('restore-undo').hidden = !hasBefore();
   $('backup-note').textContent = '';
   $('save-error').textContent = '';
   birthError('');
@@ -247,20 +248,43 @@ function unpack(text) {
   return s && { settings: s, log: readLog(JSON.parse(text).log) };
 }
 
-// 설정은 들어온 것으로 바꾸고, 날짜별 기록은 이미 있는 것과 합친다.
-function useMoved() {
-  if (!save(moved.settings) || !addLog(moved.log)) return;
+// 불러오기 전의 저장값을 통째로 남겨 두어 되돌릴 수 있게 한다.
+const KEPT = [KEY, 'birthday-clock:log:v1', 'birthday-clock:widget:v1'];
+const BEFORE = 'birthday-clock:before-restore';
+const hasBefore = () => { try { return Boolean(localStorage.getItem(BEFORE)); } catch { return false; } };
+function keepBefore() {
+  try { localStorage.setItem(BEFORE, JSON.stringify(KEPT.map((key) => localStorage.getItem(key)))); return true; } catch { return false; }
+}
+function goBefore() {
+  const old = JSON.parse(localStorage.getItem(BEFORE));
+  KEPT.forEach((key, i) => { if (old[i] === null) localStorage.removeItem(key); else localStorage.setItem(key, old[i]); });
+  localStorage.removeItem(BEFORE);
+  location.replace(location.pathname);
+}
+
+function useMoved(swap) {
+  if ((settings && !keepBefore()) || !save(moved.settings) || !restoreLog(moved.log, swap)) {
+    $('backup-note').textContent = '이 휴대폰에 저장하지 못했어요';
+    return;
+  }
+  const canGoBack = Boolean(settings);
   settings = moved.settings;
   editItems(false);
   if (location.hash === '#settings') closeSettings();
   else show();
+  say(`백업을 불러왔어요: ${aboutLog(moved.log)}.${canGoBack ? ' 설정에서 되돌릴 수 있어요' : ''}`);
 }
-function offer(next, question) {
+function offer(next) {
   if (!next) return;
   moved = next;
-  const same = JSON.stringify(moved.settings) === JSON.stringify(settings);
-  if (!settings || same) { useMoved(); return; }
-  $('move-text').textContent = `${question} 날짜별 기록은 지워지지 않고 합쳐져요.`;
+  if (!settings) { useMoved(true); return; }
+  const has = Object.keys(moved.log?.days ?? {}).length > 0;
+  $('move-file').textContent = `백업 파일: ${longDate(moved.settings.birth)}생, ${aboutLog(moved.log)}`;
+  $('move-now').textContent = `지금 화면: ${longDate(settings.birth)}생, ${aboutLog(loadLog())}`;
+  $('move-hint').textContent = has
+    ? '바꾸면 지금 기록 대신 백업의 기록만 남아요. 합치면 둘 다 남고, 같은 날은 백업의 것을 써요. 나중에 설정에서 되돌릴 수 있어요.'
+    : '이 파일에는 날짜별 기록이 없어요. 바꾸면 생년월일과 항목만 바뀌고, 지금 기록은 그대로 남아요.';
+  $('move-mix').hidden = !has;
   $('move-confirm').showModal();
 }
 // 여기에 저장한 것이 없을 때만 위젯의 생년월일로 시작한다. 이미 있으면 건드리지 않는다.
@@ -290,7 +314,7 @@ function receive() {
   let text = '';
   try { text = decodeURIComponent(location.hash.slice(MOVE.length)); } catch { /* 깨진 주소 */ }
   history.replaceState(null, '', location.pathname);
-  offer(unpack(text), '여기에 이미 저장한 내용이 있어요. 옮겨 온 내용으로 바꿀까요?');
+  offer(unpack(text));
 }
 
 /* ---------- 화면 전환 ---------- */
@@ -318,6 +342,7 @@ function closeSettings() {
 function clearAll() {
   try { localStorage.removeItem(KEY); } catch { /* 아래에서 확인 */ }
   clearLog();
+  try { localStorage.removeItem(BEFORE); } catch { /* 아래에서 확인 */ }
   if (load() || loadLog()) { $('save-error').textContent = '정보를 지우지 못했어요'; return; }
   settings = null;
   fillForm();
@@ -464,6 +489,7 @@ $('backup').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   $('backup-note').textContent = '휴대폰의 다운로드 폴더에 저장했어요';
 });
+$('restore-undo').addEventListener('click', goBefore);
 $('restore').addEventListener('click', () => $('restore-file').click());
 $('restore-file').addEventListener('change', async (e) => {
   const [file] = e.target.files;
@@ -472,10 +498,11 @@ $('restore-file').addEventListener('change', async (e) => {
   let next = null;
   try { next = unpack(await file.text()); } catch { /* 아래에서 알림 */ }
   $('backup-note').textContent = next ? '' : '생일시계 백업 파일이 아니에요';
-  if (next) { offer(next, '백업한 내용으로 바꿀까요?'); if (!$('move-confirm').open) $('backup-note').textContent = '백업한 내용을 불러왔어요'; }
+  offer(next);
 });
 $('move-confirm').addEventListener('close', () => {
-  if ($('move-confirm').returnValue === 'yes') useMoved();
+  const choice = $('move-confirm').returnValue;
+  if (choice === 'swap' || choice === 'mix') useMoved(choice === 'swap');
   $('move-confirm').returnValue = '';
 });
 window.addEventListener('hashchange', receive);
@@ -484,6 +511,13 @@ window.addEventListener('popstate', show);
 document.addEventListener('visibilitychange', tick);
 window.addEventListener('pageshow', tick);
 window.addEventListener('focus', tick);
+
+// 이 창에 저장이 남는지 알아볼 수 있게, 몇 번째 여는지 적어 둔다.
+try {
+  const [n, first] = JSON.parse(localStorage.getItem('birthday-clock:opened')) ?? [0, todayKey(new Date())];
+  localStorage.setItem('birthday-clock:opened', JSON.stringify([n + 1, first]));
+  $('opened').textContent = `이 브라우저에서 ${number.format(n + 1)}번째 열었어요 (처음 연 날 ${first})`;
+} catch { $('opened').textContent = '이 브라우저에는 저장이 되지 않아요'; }
 
 receive();
 fillForm();

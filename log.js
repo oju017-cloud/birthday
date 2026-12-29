@@ -39,6 +39,22 @@ export function addLog(coming) {
   reset();
   return store(mergeLogs(loadLog(), coming));
 }
+// 백업을 불러온다. 위젯에 남아 있는 예전 값이 백업 내용을 다시 덮지 않도록, 지금보다 나중에 위젯에서 적은 것만 받는다.
+export function restoreLog(coming, swap) {
+  if (!coming || !Object.keys(coming.days).length) return true;
+  reset();
+  if (!store(swap ? coming : mergeLogs(loadLog(), coming))) return false;
+  storeSeen({ after: Math.floor(Date.now() / 1000), days: {} });
+  return true;
+}
+// 백업과 지금 기록을 견주어 볼 수 있게 짧게 적는다.
+export function aboutLog(log) {
+  const keys = Object.keys(log?.days ?? {}).sort();
+  if (!keys.length) return '날짜별 기록 없음';
+  const last = keys.at(-1);
+  return `기록 ${number.format(keys.length)}일 (${shortDate(keys[0])}${last === keys[0] ? '' : `부터 ${shortDate(last)}까지`}), 마지막 날 ${text(log.days[last].m)}`;
+}
+export const say = (message) => status(message);
 
 /* ---------- 위젯과 주고받기 ---------- */
 // 위젯은 이 저장소를 읽지 못한다. PC나 인터넷을 거치지 않고, 두 앱이 글자를 직접 건넨다.

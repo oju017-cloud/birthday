@@ -151,6 +151,7 @@
 <main id="setup" hidden>
   <div class="bar"><h1>생일시계 설정</h1><button type="button" class="text-button" id="close">닫기</button></div>
   <p class="hint" id="version" role="status"></p>
+  <p class="hint" id="opened"></p>
   <button type="button" class="text-button inline" id="use-new" hidden>새 화면으로 바꾸기</button>
   <form id="form" novalidate autocomplete="off">
     <fieldset>
@@ -209,6 +210,7 @@
       <button type="button" class="text-button inline" id="backup">백업 파일 저장</button>
       <button type="button" class="text-button inline" id="restore">백업 불러오기</button>
       <input type="file" id="restore-file" accept=".json,application/json" hidden>
+      <button type="button" class="text-button inline" id="restore-undo" hidden>불러오기 전으로 되돌리기</button>
       <p class="hint" id="backup-note" role="status"></p>
     </div>
     <button type="button" class="text-button danger" id="clear">저장한 정보 지우기</button>
@@ -247,9 +249,12 @@
     <div class="buttons"><button class="primary">저장</button><button type="button" class="text-button" id="sheet-cancel">취소</button></div>
   </form>
 </dialog>
-<dialog id="move-confirm" aria-labelledby="move-text">
-  <p id="move-text">여기에 이미 저장한 내용이 있어요. 옮겨 온 내용으로 바꿀까요?</p>
-  <form method="dialog"><button value="no" class="text-button">그대로 두기</button><button value="yes" class="text-button">바꾸기</button></form>
+<dialog id="move-confirm" aria-labelledby="move-title">
+  <h2 id="move-title">백업 불러오기</h2>
+  <p id="move-file"></p>
+  <p id="move-now"></p>
+  <p class="hint" id="move-hint"></p>
+  <form method="dialog" class="choices"><button value="swap" class="primary" id="move-swap">백업 내용으로 바꾸기</button><button value="mix" class="text-button" id="move-mix">지금 기록과 합치기</button><button value="no" class="text-button">그만두기</button></form>
 </dialog>
 <noscript>생일시계를 보려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
 <script type="module" src="app.js"></script>

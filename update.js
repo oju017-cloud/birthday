@@ -1,5 +1,5 @@
 // 새 화면이 올라오면 받아서 스스로 바꾸고, 지금 버전과 인터넷 연결 여부를 설정 맨 위에 보여 준다.
-export const VERSION = 'v30'; // sw.js의 VERSION과 같아야 한다(시험에서 확인)
+export const VERSION = 'v31'; // sw.js의 VERSION과 같아야 한다(시험에서 확인)
 const EVERY = 60000;
 const $ = (id) => document.getElementById(id);
 

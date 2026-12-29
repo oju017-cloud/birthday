@@ -31,14 +31,10 @@ export function readLog(raw) {
   return { start: raw.start, days };
 }
 
-// 두 기록을 합친다. 같은 날은 직접 적은 것을 먼저 쓰고, 둘 다 직접 적었으면 새로 들어온 것을 쓴다.
+// 두 기록을 합친다. 같은 날은 새로 들어온 것을 쓴다.
 export function mergeLogs(mine, coming) {
   if (!mine || !coming) return coming ?? mine;
-  const days = { ...mine.days };
-  for (const [key, one] of Object.entries(coming.days)) {
-    if (!days[key] || days[key].f || !one.f) days[key] = one;
-  }
-  return { start: mine.start < coming.start ? mine.start : coming.start, days };
+  return { start: mine.start < coming.start ? mine.start : coming.start, days: { ...mine.days, ...coming.days } };
 }
 
 // 평소값: 줄이기 전에 적어 둔 하루 시간. 줄이기로 한 만큼을 뺀 것이 목표다.
