@@ -90,6 +90,15 @@ export function fromWidget(value, seen, today) {
     return key <= today && stamp > Math.max(seen.after, seen.days[key] ?? 0) ? [{ key, m: Number(m), stamp }] : [];
   });
 }
+// 웹앱에서 받아 간 기록을 위젯이 돌려준 것. 저장이 빈 브라우저에서만 쓴다.
+export function readHad(parts, u, today) {
+  const days = parts.slice(0, 120).flatMap((part) => {
+    const [, day, m] = part.match(/^h(\d{5})\.(\d{1,4})$/) ?? [];
+    const key = day && addDays('1970-01-01', Number(day));
+    return key && key <= today && isMinutes(Number(m)) ? [[key, { m: Number(m), u }]] : [];
+  });
+  return days.length ? readLog({ start: days.map(([key]) => key).sort()[0], days: Object.fromEntries(days) }) : null;
+}
 export function markSeen(seen, found) {
   return { ...seen, days: { ...seen.days, ...Object.fromEntries(found.map((f) => [f.key, f.stamp])) } };
 }

@@ -4,7 +4,7 @@ import {
 import { drawExtras } from './extras.js';
 import { addLog, clearLog, drawLog, loadLog, openSend, takeFromWidget } from './log.js';
 import { goBackToPage, onLeave, openPage } from './pages.js';
-import { readLog, todayKey } from './records.js';
+import { readHad, readLog, todayKey } from './records.js';
 import { startUpdates, useNew } from './update.js';
 import { addFun, createEditor, cut, readList, readTime, setTime, step, timeParts, timeText, upgradeItems } from './items.js';
 
@@ -235,7 +235,9 @@ function submit(event) {
 // 저장은 주소마다 따로라서 옮겨 올 때 합친다.
 // # 뒤의 글자는 서버로 보내지지 않는다.
 const MOVE = '#move=';
-const LOG = '#log='; // 위젯에서 적은 날짜별 기록. #widget은 위젯으로 보내기를 바로 연다.
+// 위젯이 여는 주소: #log=기록들 은 위젯에서 적은 날짜별 기록, #widget 은 위젯으로 보내기를 바로 연다.
+// 둘 다 b생년월일.목표나이, u하루평소값, h날.분(웹앱에서 받아 간 기록)이 붙을 수 있다. 빈 브라우저에서 열려도 처음 설정으로 돌아가지 않게 한다.
+const FROM_WIDGET = /^#(log|widget)(?:=(.*))?$/;
 let moved = null;
 
 // 새 주소와 백업 파일에는 설정과 날짜별 기록을 함께 담는다.
@@ -261,11 +263,25 @@ function offer(next, question) {
   $('move-text').textContent = `${question} 날짜별 기록은 지워지지 않고 합쳐져요.`;
   $('move-confirm').showModal();
 }
+// 여기에 저장한 것이 없을 때만 위젯의 생년월일로 시작한다. 이미 있으면 건드리지 않는다.
+function startFromWidget(value) {
+  const parts = value.split(',');
+  const [, y, m, d, age] = parts.join(',').match(/(?:^|,)b(\d{4})(\d{2})(\d{2})\.(\d{1,3})(?:,|$)/) ?? [];
+  if (settings || !y) return;
+  const next = parse(JSON.stringify({ birth: { y: +y, m: +m, d: +d }, age: +age, version: VERSION }));
+  if (!next) return;
+  save(next);
+  settings = next;
+  const u = Number(parts.find((p) => /^u\d{1,4}$/.test(p))?.slice(1) ?? 0);
+  addLog(readHad(parts, u, todayKey(new Date())));
+}
 let sending = false;
 function receive() {
-  if (location.hash.startsWith(LOG)) takeFromWidget(location.hash.slice(LOG.length));
-  if (location.hash === '#widget') sending = true;
-  if (location.hash.startsWith(LOG) || location.hash === '#widget') {
+  const [, kind, value = ''] = location.hash.match(FROM_WIDGET) ?? [];
+  if (kind) {
+    startFromWidget(value);
+    if (kind === 'log') takeFromWidget(value);
+    else sending = true;
     history.replaceState(null, '', location.pathname);
     show();
     return;
