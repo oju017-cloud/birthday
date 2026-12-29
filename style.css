@@ -115,7 +115,7 @@ details[open] > summary::after { margin-top: .25rem; transform: rotate(225deg); 
 .change { flex: none; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--field); color: var(--accent); font-weight: 600; }
 .changing .change { background: var(--mine-bg); }
 .buttons { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
-.buttons .primary { flex: 1; }
+.buttons .primary { flex: 1; white-space: nowrap; }
 .buttons .text-button { margin: 0; }
 
 /* 날마다 적는 기록 */
