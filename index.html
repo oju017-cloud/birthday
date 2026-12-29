@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#fbf8f1">
+<title>생일시계</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="clock" hidden>
+  <div class="bar"><button type="button" class="text-button" id="open-settings">설정</button></div>
+  <div id="pager">
+  <section class="page" id="page-clock" aria-label="시계"><div class="face">
+    <h1 id="label"></h1>
+    <p id="target"></p>
+    <div id="numbers">
+      <p class="pair"><span><span id="months"></span><span id="months-unit"></span></span> <span><span class="dot" aria-hidden="true">·</span> <span id="days"></span><span id="days-unit"></span></span></p>
+      <dl class="cards">
+        <div><dt id="hours-unit">시간</dt><dd id="hours"></dd></div>
+        <div><dt>분</dt><dd id="mins"></dd></div>
+        <div id="secs-cell"><dt>초</dt><dd id="secs"></dd></div>
+      </dl>
+      <p id="seconds-cell">모두 초로 바꾸면 <span id="seconds"></span><span id="seconds-unit"></span></p>
+      <div id="home">
+        <div class="home-ask" id="home-ask" hidden>
+          <p id="home-question"></p>
+          <div><button type="button" id="home-usual">평소만큼 <small id="home-usual-time"></small></button><button type="button" id="home-other" data-go="1">다르게 적기</button></div>
+        </div>
+        <p class="log-status"><span id="home-status" role="status"></span> <button type="button" class="text-button" id="home-undo" hidden>되돌리기</button></p>
+        <button type="button" class="home-row spent" data-go="1"><span>지금까지 헛되이 보낸 시간 <small id="home-since"></small></span> <b id="home-sum"></b></button>
+        <button type="button" class="home-row mine" data-go="2"><span>앞으로 온전히 내 시간 <small id="home-mine-day"></small></span> <b id="home-mine"></b></button>
+      </div>
+    </div>
+    <button type="button" class="primary" id="again" hidden>다시 설정</button>
+  </div></section>
+  <section class="page" aria-label="기록">
+      <section id="log" aria-label="헛되이 보낸 시간 기록">
+        <div class="log-head"><h2>헛되이 보낸 시간</h2><span id="log-since"></span></div>
+        <div class="log-cells">
+          <button type="button" id="log-yesterday"><span>어제 헛되이 보냄</span> <b id="log-yesterday-value"></b> <small id="log-yesterday-note"></small></button>
+          <button type="button" id="log-today"><span>오늘 헛되이 보냄</span> <b id="log-today-value"></b> <small id="log-today-note"></small></button>
+        </div>
+        <div class="log-totals">
+          <p class="spent"><span>지금까지 쌓인 시간 <small id="log-sum-note"></small></span> <b id="log-sum"></b></p>
+          <p class="gain" id="log-saved-row"><span id="log-saved-name">되찾은 시간</span> <b id="log-saved"></b></p>
+        </div>
+        <div id="log-ask" hidden>
+          <h3 id="log-question"></h3>
+          <div class="log-choices">
+            <button type="button" id="log-usual">평소만큼 <small id="log-usual-time"></small></button>
+            <button type="button" id="log-less" aria-controls="log-amounts">덜 썼어요</button>
+            <button type="button" id="log-more" aria-controls="log-amounts">더 썼어요</button>
+          </div>
+          <div id="log-amounts" hidden></div>
+          <div class="log-more"><button type="button" class="text-button inline" id="log-items">항목별로 적기</button><button type="button" class="text-button danger" id="log-remove" hidden>기록 지우기</button></div>
+        </div>
+        <p class="hint" id="log-none" hidden>'내 시간' 칸의 '의미 없이 쓰는 시간'에 항목을 넣으면 날마다 기록할 수 있어요.</p>
+        <p class="log-status"><span id="log-status"></span> <button type="button" class="text-button" id="log-undo" hidden>되돌리기</button></p>
+        <button type="button" class="soft-button" id="log-fill" hidden></button>
+        <button type="button" class="text-button inline" id="log-send">위젯으로 보내기</button>
+        <div id="log-days">
+          <h2>날짜별 기록</h2>
+          <p class="hint">진한 막대는 직접 적은 날, 옅은 막대는 평소값으로 채운 날이에요. 날짜를 누르면 고칠 수 있어요.</p>
+          <ul id="log-list"></ul>
+          <button type="button" class="text-button inline" id="log-older" hidden>지난 기록 더 보기</button>
+          <label class="log-start"><span>기준일</span><input type="date" id="log-start"></label>
+        </div>
+      </section>
+  </section>
+  <section class="page" aria-label="내 시간">
+      <h2 class="ahead">앞으로 이렇게 지낸다면</h2>
+      <section id="mytime" aria-label="내 시간">
+        <div id="board">
+          <div id="bar" aria-hidden="true"><i class="need"></i><i class="waste"></i><i class="gain"></i><i class="mine"></i></div>
+          <p class="spent"><span>내가 소비하는 시간 <small id="spent-day"></small> <small id="spent-parts"></small></span> <b id="spent-hours"></b></p>
+          <p class="gain"><span>되찾을 수 있는 시간 <small id="gain-day"></small></span> <b id="gain-hours"></b></p>
+          <p class="mine"><span>온전히 내 시간 <small id="mine-day"></small></span> <b id="mine-hours"></b></p>
+        </div>
+        <div id="tune">
+          <div id="steps">
+            <div class="step-group" id="waste-steps">
+              <div class="step-head"><h2 class="waste">의미 없이 쓰는 시간</h2><button type="button" class="change" data-change="waste" aria-label="의미 없이 쓰는 시간 변경">변경</button></div>
+              <p class="hint">−를 누르면 5분씩 줄고, 누르고 있으면 빨리 줄어요. 가운데 시간을 누르면 분까지 직접 넣을 수 있어요.</p>
+              <ul id="waste-list"></ul>
+            </div>
+            <div class="step-group" id="need-steps">
+              <div class="step-head"><h2>꼭 쓰는 시간</h2><button type="button" class="change" data-change="need" aria-label="꼭 쓰는 시간 변경">변경</button></div>
+              <p class="hint">−와 +는 5분씩 바뀌어요. 가운데 시간을 누르면 분까지 직접 넣을 수 있어요.</p>
+              <ul id="need-list"></ul>
+            </div>
+            <button type="button" class="text-button inline" id="edit-items">항목 고치기 · 더하기 · 지우기</button>
+          </div>
+          <div id="edit" hidden>
+            <p class="hint">줄이기 전의 하루 시간을 넣어 주세요. 5분이면 분 칸에만 5를 넣으면 돼요.</p>
+            <h2 class="waste">의미 없이 쓰는 시간</h2>
+            <ul class="rows" id="waste"></ul>
+            <p class="error" id="waste-error" role="alert"></p>
+            <button type="button" class="text-button inline" id="waste-add">+ 항목 더하기</button>
+            <h2>꼭 쓰는 시간</h2>
+            <ul class="rows" id="need"></ul>
+            <p class="error" id="need-error" role="alert"></p>
+            <button type="button" class="text-button inline" id="need-add">+ 항목 더하기</button>
+            <div class="buttons">
+              <button type="button" class="primary" id="edit-done">저장</button>
+              <button type="button" class="text-button" id="edit-cancel">취소</button>
+            </div>
+          </div>
+        </div>
+      </section>
+  </section>
+  <section class="page" aria-label="앞으로">
+      <div id="groups">
+        <section id="use">
+          <h2>내 시간 채우기</h2>
+          <div class="sub" id="swap" hidden>
+            <h3>좋아하는 일로 바꾸면</h3>
+            <p class="from" id="swap-from"></p>
+            <ul id="swap-list"></ul>
+            <button type="button" class="text-button inline" data-edit="likes">좋아하는 일 바꾸기</button>
+          </div>
+          <div class="sub" id="fill" hidden>
+            <h3>채우는 시간</h3>
+            <ul id="fill-list"></ul>
+            <p class="note" id="fill-note"></p>
+            <button type="button" class="text-button inline" data-edit="fills">채우는 시간 바꾸기</button>
+          </div>
+        </section>
+        <section id="counts">
+          <h2>앞으로 맞을 날</h2>
+          <p class="from" id="counts-from"></p>
+          <ul id="counts-list"></ul>
+        </section>
+      </div>
+  </section>
+  </div>
+  <nav id="tabs" aria-label="화면 고르기">
+    <button type="button" data-go="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.5 2"/></svg><span>시계</span></button>
+    <button type="button" data-go="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM9 2.5v3M15 2.5v3M8.5 13l2.5 2.5 4.5-5"/></svg><span>기록</span></button>
+    <button type="button" data-go="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V6M16 20v-9M21 20H3"/></svg><span>내 시간</span></button>
+    <button type="button" data-go="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C7 17 4 14 4 10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 4-3 7-8 11z"/></svg><span>앞으로</span></button>
+  </nav>
+</main>
+
+<main id="setup" hidden>
+  <div class="bar"><h1>생일시계 설정</h1><button type="button" class="text-button" id="close">닫기</button></div>
+  <p class="hint" id="version" role="status"></p>
+  <button type="button" class="text-button inline" id="use-new" hidden>새 화면으로 바꾸기</button>
+  <form id="form" novalidate autocomplete="off">
+    <fieldset>
+      <legend>생년월일</legend>
+      <div class="birth">
+        <label><input id="birth-y" inputmode="numeric" maxlength="4" placeholder="1956" aria-describedby="birth-error"><span>년</span></label>
+        <label><input id="birth-m" inputmode="numeric" maxlength="2" placeholder="5" aria-describedby="birth-error"><span>월</span></label>
+        <label><input id="birth-d" inputmode="numeric" maxlength="2" placeholder="1" aria-describedby="birth-error"><span>일</span></label>
+      </div>
+      <button type="button" class="text-button inline" id="calendar">달력에서 고르기</button>
+      <input type="date" id="birth-picker" min="1900-01-01" tabindex="-1" aria-hidden="true">
+      <p class="error" id="birth-error" role="alert"></p>
+    </fieldset>
+
+    <div class="field">
+      <label for="age">몇 세 생일까지 볼까요?</label>
+      <div class="age"><input id="age" inputmode="numeric" maxlength="3" aria-describedby="age-error preview"><span>세</span></div>
+      <p class="hint" id="preview"></p>
+      <p class="error" id="age-error" role="alert"></p>
+    </div>
+
+    <div class="field">
+      <label for="label-input">화면 문구</label>
+      <input id="label-input" maxlength="30" aria-describedby="label-note">
+      <p class="hint" id="label-note" role="status"></p>
+      <button type="button" class="text-button inline" id="label-reset" hidden>기본 문구로 되돌리기</button>
+    </div>
+
+    <fieldset>
+      <legend>시계 아래에 보일 항목</legend>
+      <details class="list" name="list" id="likes-field">
+        <summary><span>좋아하는 일</span> <b class="count" id="likes-count"></b></summary>
+        <p class="hint">한 번 하는 데 걸리는 시간과 세는 말(편, 번, 권)을 넣어 주세요.</p>
+        <ul class="rows" id="likes"></ul>
+        <button type="button" class="text-button inline" id="likes-add">+ 항목 더하기</button>
+        <p class="hint" id="likes-sum" role="status"></p>
+        <p class="error" id="likes-error" role="alert"></p>
+      </details>
+      <details class="list" name="list" id="fills-field">
+        <summary><span>채우는 시간</span> <b class="count" id="fills-count"></b></summary>
+        <p class="hint">하루에 이만큼 쓰고 싶은 시간이에요. 빼지 않고 따로 보여 줍니다.</p>
+        <ul class="rows" id="fills"></ul>
+        <button type="button" class="text-button inline" id="fills-add">+ 항목 더하기</button>
+        <p class="hint" id="fills-sum" role="status"></p>
+        <p class="error" id="fills-error" role="alert"></p>
+      </details>
+    </fieldset>
+
+    <label class="check"><span>초 표시</span><input type="checkbox" id="show-seconds"></label>
+
+    <p class="error" id="save-error" role="alert"></p>
+    <button class="primary">시계 보기</button>
+    <div class="field">
+      <h2>백업</h2>
+      <p class="hint">날짜별 기록은 이 휴대폰에만 있어요. 가끔 파일로 저장해 두면 휴대폰을 바꿔도 이어서 쓸 수 있어요. 파일에는 생년월일이 들어 있어요.</p>
+      <button type="button" class="text-button inline" id="backup">백업 파일 저장</button>
+      <button type="button" class="text-button inline" id="restore">백업 불러오기</button>
+      <input type="file" id="restore-file" accept=".json,application/json" hidden>
+      <p class="hint" id="backup-note" role="status"></p>
+    </div>
+    <button type="button" class="text-button danger" id="clear">저장한 정보 지우기</button>
+  </form>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <p id="confirm-text">생년월일, 나이, 문구, 항목, 날짜별 기록을 모두 지울까요?</p>
+  <form method="dialog"><button value="no" class="text-button">취소</button><button value="yes" class="text-button danger">지우기</button></form>
+</dialog>
+<dialog id="time" aria-labelledby="time-name">
+  <form id="time-form" novalidate autocomplete="off">
+    <h2 id="time-name"></h2>
+    <p class="hint">하루에 쓰는 시간</p>
+    <div class="time-row">
+      <label><input id="time-h" inputmode="numeric" maxlength="2" aria-describedby="time-error"><span>시간</span></label>
+      <label><input id="time-m" inputmode="numeric" maxlength="2" aria-describedby="time-error"><span>분</span></label>
+    </div>
+    <p class="error" id="time-error" role="alert"></p>
+    <div class="buttons"><button class="primary">저장</button><button type="button" class="text-button" id="time-cancel">취소</button></div>
+  </form>
+</dialog>
+<dialog id="send" aria-labelledby="send-title">
+  <h2 id="send-title">위젯으로 보내기</h2>
+  <p class="hint">여기서 적거나 고친 기록과 하루 평소값을 위젯에 맞춰요. 보내기를 누르고, 나오는 목록에서 <b>75세 생일시계</b> 위젯을 골라 주세요.</p>
+  <p class="hint" id="send-note" role="status"></p>
+  <div class="buttons"><button type="button" class="primary" id="send-share">보내기</button><button type="button" class="text-button" id="send-copy">복사하기</button><button type="button" class="text-button" id="send-close">닫기</button></div>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <form id="sheet-form" novalidate autocomplete="off">
+    <h2 id="sheet-title"></h2>
+    <p class="hint">쓰지 않은 항목은 비워 두세요. 휴대폰 시간은 휴대폰 설정의 '디지털 웰빙'에서 볼 수 있어요.</p>
+    <ul id="sheet-list"></ul>
+    <p id="sheet-total" role="status"></p>
+    <p class="error" id="sheet-error" role="alert"></p>
+    <div class="buttons"><button class="primary">저장</button><button type="button" class="text-button" id="sheet-cancel">취소</button></div>
+  </form>
+</dialog>
+<dialog id="move-confirm" aria-labelledby="move-text">
+  <p id="move-text">여기에 이미 저장한 내용이 있어요. 옮겨 온 내용으로 바꿀까요?</p>
+  <form method="dialog"><button value="no" class="text-button">그대로 두기</button><button value="yes" class="text-button">바꾸기</button></form>
+</dialog>
+<noscript>생일시계를 보려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
